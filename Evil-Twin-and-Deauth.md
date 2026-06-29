@@ -57,11 +57,12 @@ Offset  Len  Field
 The radio appends a 4-byte FCS automatically; the builder's output is 26 bytes
 (`DEAUTH_LEN = 26`).
 
-### Why the Deauth Flood Tool Is Non-Functional on This Hardware
+### Deauth Flood: Blocked by Default, Unlockable via the `deauth` Feature
 
-> **Honest disclosure.** The Deauth Flood tool currently **sends zero effective frames** on
-> production hardware. The Done screen and this wiki say so explicitly — no capability is
-> overstated.
+> **Honest disclosure.** In the **default build** the Deauth Flood tool **sends zero effective
+> frames** on production hardware — the blob rejects them (explained below) and the Done screen
+> says so. The opt-in **`deauth` feature** overrides the blob check so the frames transmit; this
+> section documents both the restriction and the override.
 
 The ESP32-S3 WiFi stack is provided as a closed binary blob (`esp-wifi` / `libphy.a` from
 Espressif). Frame injection rides on `esp_wifi_80211_tx`, exposed in esp-radio 0.18 via
@@ -85,9 +86,36 @@ Non-QoS **data** frames (FC type `0x08`) are accepted. That is why `eapol_m1` �
 EAPOL msg1 used by the evil twin — is a data frame, not a management frame, and injection
 succeeds.
 
+### Unlocking deauth: the `deauth` feature
+
+The blob's whitelist check lives in a single function, `ieee80211_raw_frame_sanity_check`,
+inside `libnet80211.a` (object `ieee80211_output.o` — the same object that defines
+`esp_wifi_80211_tx`). `esp_wifi_80211_tx` reaches it through a relocatable global symbol, so a
+program can **override** it — the long-standing ESP32 technique used by
+[ESP32 Marauder](https://github.com/justcallmekoko/ESP32Marauder), Bruce, and the Arduino
+Evil-Cardputer. Building with `--features deauth` compiles a strong Rust definition that
+returns `0` (OK):
+
+```rust
+#[cfg(feature = "deauth")]
+#[no_mangle]
+pub extern "C" fn ieee80211_raw_frame_sanity_check(_typ: i32, _arg: i32, _len: i32) -> i32 { 0 }
+```
+
+Because the blob's symbol is itself *strong* (not weak) and shares an object file with
+`esp_wifi_80211_tx` (which must be linked), a plain definition would be a duplicate-symbol
+error; `build.rs` adds `-Wl,--allow-multiple-definition` under the feature so the linker keeps
+the firmware's definition (seen first). With the override in place, `esp_wifi_80211_tx` accepts
+subtype `0xC0`: the Deauth Flood tool transmits, and **Handshake Capture gains a deauth-assist**
+— every ~3 s it broadcasts a deauth from the target BSSID to knock clients off, so they
+re-associate and the 4-way is captured immediately instead of after a wait of up to two minutes
+for a natural re-association. The feature is off by default; the default build keeps the honest
+"deauth blocked" behaviour, and the deauth-assist code is a harmless no-op there (the rejected
+`send_raw_frame` simply returns `Err`).
+
 ### 802.11w / Protected Management Frames (PMF)
 
-Even if the blob restriction were lifted, modern deployments defend against deauth floods with
+Even with the `deauth` override, modern deployments defend against deauth floods with
 [802.11w Protected Management Frames](https://en.wikipedia.org/wiki/IEEE_802.11w-2009).
 Standardised in 2009 and folded into IEEE 802.11-2012, PMF adds cryptographic integrity to
 unicast management frames (deauth, disassoc, action) using the same PTK that protects data

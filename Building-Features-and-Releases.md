@@ -259,7 +259,7 @@ Features combine freely: `cargo build --release --features emugbc,player` is the
 
 ### Self-test and diagnostic features
 
-These features are compile gates: they must keep compiling but they do not produce shippable images.
+These features are compile gates: they must keep compiling. Most are diagnostics/self-tests rather than shippable images; `deauth` (last row) is the exception — a real opt-in capability you would flash to use.
 
 | Feature | Trigger | What it does at runtime |
 |---------|---------|------------------------|
@@ -270,6 +270,7 @@ These features are compile gates: they must keep compiling but they do not produ
 | `keylog` | `--features keylog` | Prints every raw TCA8418 keyboard event (key-down/key-up + row/col) over serial; used during bring-up to confirm the matrix wiring and design hold-to-repeat logic |
 | `psramprobe` | `--features psramprobe` | At boot, probes for external PSRAM and prints its size over serial; determines whether a ROM-storage strategy can use PSRAM |
 | `audiodiag` | `--features audiodiag` | Logs I2S audio health once per second: bytes pushed vs the 64000 B/s realtime target, underrun count, maximum free-space seen; for debugging stutter without a logic analyser |
+| `deauth` | `--features deauth` | Overrides the IDF blob's `ieee80211_raw_frame_sanity_check` (returns OK) so deauth/disassoc frames actually transmit — `build.rs` adds `-Wl,--allow-multiple-definition` so the override wins the link. Makes the Deauth Flood tool functional and gives Handshake Capture a deauth-assist (kick a client → it re-associates → catch the 4-way immediately). Off by default; ineffective against PMF/802.11w. See [Evil Twin and Deauth](Evil-Twin-and-Deauth). |
 
 ### Feature interaction: `smoltcp/alloc`
 
