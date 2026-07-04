@@ -3,6 +3,7 @@
 **Getting started**
 - [Architecture and Boot](Architecture-and-Boot)
 - [Hardware and Pinout](Hardware-and-Pinout)
+- [External ILI9341 Screen](External-ILI9341-Screen)
 - [Building & Releases](Building-Features-and-Releases)
 
 **Apps**

@@ -246,7 +246,7 @@ All features are off by default. The table below covers all features declared in
 
 ### Shippable features
 
-These are the axes the six released binary variants are built from.
+These are the axes the seven released binary variants are built from.
 
 | Feature | Adds | C compile needed | Notes |
 |---------|------|-----------------|-------|
@@ -254,6 +254,7 @@ These are the axes the six released binary variants are built from.
 | `player` | MP3 decode in the Player via vendored `minimp3` | Yes (`xtensa-*-elf-gcc`) | WAV still works without this flag; only `.mp3` decode needs it |
 | `emu` | Game Boy (DMG) emulator via Peanut-GB | Yes | ROM loaded from `/ECHO/ROMS/` on SD; `.sav` battery saves |
 | `emugbc` | Game Boy Color emulator via Walnut-CGB (implies `emu`) | Yes (different core) | Heavier core; ~27 fps from SD vs DMG's ~60 fps; choppier APU audio |
+| `extscreen` | Mirrors the UI to an external ILI9341 SPI screen — a second `mipidsi` display on the shared SPI3 bus, with a native 320×240 home menu | No | Needs the hardware mod (see [External ILI9341 Screen](External-ILI9341-Screen)); default builds are byte-identical when the flag is off |
 
 Features combine freely: `cargo build --release --features emugbc,player` is the heaviest build. The two large heap consumers (Game Boy core buffers, MP3 scratch buffer) are allocated lazily and never both active simultaneously, so neither permanently reserves RAM the boot stack needs.
 
@@ -288,9 +289,9 @@ networktest = ["smoltcp/alloc"]
 
 ---
 
-## The Six Shippable Binary Variants
+## The Seven Shippable Binary Variants
 
-Every push to `main` that touches non-documentation files builds and publishes exactly six `.bin` files. The naming encodes the feature set so a user can choose without reading the source:
+Every push to `main` that touches non-documentation files builds and publishes exactly seven `.bin` files. The naming encodes the feature set so a user can choose without reading the source:
 
 | Binary name | Cargo feature flags | What is included |
 |-------------|--------------------|---------------------------------|
@@ -300,8 +301,9 @@ Every push to `main` that touches non-documentation files builds and publishes e
 | `echoputer-gameboy-mp3.bin` | `emu,player` | + Game Boy DMG + MP3 |
 | `echoputer-gameboy-color.bin` | `emugbc` | + Game Boy Color (Walnut-CGB) |
 | `echoputer-gameboy-color-mp3.bin` | `emugbc,player` | + Game Boy Color + MP3 |
+| `echoputer-extscreen.bin` | `extscreen` | + external ILI9341 screen mirror (native 320×240 menu) |
 
-All six include: the full app suite (REPL, Games, Web UI, Hacking Suite, Player (WAV), Synth, File Browser, Stopwatch, Notes, Misc sub-launcher, Charge, Settings, System), bilingual EN/TR UI, and the Compute Offload client.
+All seven include: the full app suite (REPL, Games, Web UI, Hacking Suite, Player (WAV), Synth, File Browser, Stopwatch, Notes, Misc sub-launcher, Charge, Settings, System), bilingual EN/TR UI, and the Compute Offload client.
 
 ---
 
@@ -330,7 +332,7 @@ The top-level token is read-only. The `firmware` job — which runs third-party 
 
 ### The `firmware` job matrix
 
-The matrix runs thirteen parallel jobs: six shippable variants (`upload: 'true'`) and seven compile-gate variants (`upload: 'false'`):
+The matrix runs fifteen parallel jobs: seven shippable variants (`upload: 'true'`) and eight compile-gate variants (`upload: 'false'`):
 
 ```yaml
 matrix:
@@ -341,6 +343,7 @@ matrix:
     - { label: game boy (dmg) + mp3, bin: echoputer-gameboy-mp3,       features: 'emu,player',   upload: 'true'  }
     - { label: game boy color,       bin: echoputer-gameboy-color,     features: 'emugbc',       upload: 'true'  }
     - { label: game boy color + mp3, bin: echoputer-gameboy-color-mp3, features: 'emugbc,player',upload: 'true'  }
+    - { label: external screen,      bin: echoputer-extscreen,         features: 'extscreen',    upload: 'true'  }
     - { label: self-test (gate),     bin: '',                          features: 'selftest',     upload: 'false' }
     - { label: net-test (gate),      bin: '',                          features: 'networktest',  upload: 'false' }
     - { label: ir-test (gate),       bin: '',                          features: 'irtest',       upload: 'false' }
@@ -348,6 +351,7 @@ matrix:
     - { label: keylog (gate),        bin: '',                          features: 'keylog',       upload: 'false' }
     - { label: psram-probe (gate),   bin: '',                          features: 'psramprobe',   upload: 'false' }
     - { label: audio-diag (gate),    bin: '',                          features: 'audiodiag',    upload: 'false' }
+    - { label: deauth (gate),        bin: '',                          features: 'deauth',       upload: 'false' }
 ```
 
 `fail-fast: false` ensures that one variant failing (e.g. a RAM-tight combination) does not cancel the others, so the full picture of which variants are broken is visible without re-running.
