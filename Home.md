@@ -8,6 +8,8 @@ This wiki explains **everything in the firmware** — what each piece is and how
 
 - **[Architecture and Boot](Architecture-and-Boot)** — the no_std/esp-hal/esp-rtos model, the boot sequence, the app state machine, the memory budget.
 - **[Hardware and Pinout](Hardware-and-Pinout)** — the ADV board, every peripheral, its bus + pins + driver, and the boot-time gotchas.
+- **[External ILI9341 Screen](External-ILI9341-Screen)** — the optional second SPI display on the SD's shared bus: the wiring, the `mipidsi` driver, and the native 320×240 home menu.
+- **[Grove Mini Track Ball](Grove-Mini-Track-Ball)** — the optional I2C trackball that drives menu/app navigation (roll = arrows, click = ENTER, double-click = ESC) by synthesizing keyboard events.
 - **[Building, Features and Releases](Building-Features-and-Releases)** — the Xtensa toolchain, the Cargo feature flags + `.bin` variants, the self-tests, and the CI/release pipeline.
 
 ## Apps
